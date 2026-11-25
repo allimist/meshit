@@ -2,12 +2,38 @@ const QUESTION_LIMIT = 5;
 const STORAGE_KEY = "meshitProgress";
 const SIGN_REGEX = /תמונה (\d+)/;
 
+// Maps official משיט license numbers to the Exam_Types values that actually
+// appear in the xls data. Some licenses (21 sailing, 40 commercial ship, 50
+// small tug, 60 international) have no distinct theory-exam tag in this
+// dataset, so they're listed with an empty array and shown as unavailable.
+const LICENSE_INFO = {
+  11: { label: "משיט 11 — אופנוע ים", exams: ["עיוני ימאות א"] },
+  12: { label: "משיט 12 — סירת מנוע עוצמה א׳", exams: ["עיוני ימאות ב"] },
+  13: { label: "משיט 13 — סירת מנוע עוצמה ב׳", exams: ["עוצמה ב"] },
+  20: { label: "משיט 20 — סירת נוסעים בשכר", exams: ["עיוני ספינה בשכר"] },
+  21: { label: "משיט 21 — מפרשית", exams: [] },
+  30: {
+    label: "משיט 30 — סקיפר, שיט חופי",
+    exams: ["עיוני ימאות ג", "עיוני מכונאות", "עיוני ניווט ב (מכשירים)"],
+  },
+  40: { label: "משיט 40 — ספינה מסחרית", exams: [] },
+  50: { label: "משיט 50 — ספינה גוררת קטנה", exams: [] },
+  60: { label: "משיט 60 — סקיפר, שיט בינלאומי", exams: [] },
+};
+
 const els = {
   score: document.getElementById("score"),
   progressBar: document.getElementById("progressBar"),
   progressFill: document.getElementById("progressFill"),
+  licenseCard: document.getElementById("licenseCard"),
+  licenseList: document.getElementById("licenseList"),
+  emptyLicenseCard: document.getElementById("emptyLicenseCard"),
+  emptyLicenseText: document.getElementById("emptyLicenseText"),
+  emptyLicenseBackBtn: document.getElementById("emptyLicenseBackBtn"),
   examCard: document.getElementById("examCard"),
   examList: document.getElementById("examList"),
+  changeLicenseFromExamBtn: document.getElementById("changeLicenseFromExamBtn"),
+  currentLicenseLabel: document.getElementById("currentLicenseLabel"),
   topicCard: document.getElementById("topicCard"),
   topicList: document.getElementById("topicList"),
   changeExamBtn: document.getElementById("changeExamBtn"),
@@ -27,12 +53,14 @@ const els = {
   changeTopicBtn: document.getElementById("changeTopicBtn"),
   restartBtn: document.getElementById("restartBtn"),
   doneChangeTopicBtn: document.getElementById("doneChangeTopicBtn"),
-  doneChangeExamBtn: document.getElementById("doneChangeExamBtn"),
+  doneChangeLicenseBtn: document.getElementById("doneChangeLicenseBtn"),
   resetProgressBtn: document.getElementById("resetProgressBtn"),
 };
 
 let allQuestions = [];
+let licenseQuestions = [];
 let examQuestions = [];
+let selectedLicense = null;
 let selectedExam = null;
 let selectedCategory = null;
 let questions = [];
@@ -169,22 +197,86 @@ function showDone() {
   els.progressFill.style.width = "100%";
 }
 
-function showExamPicker() {
-  selectedExam = null;
-  els.examCard.hidden = false;
+function hideAllScreens() {
+  els.licenseCard.hidden = true;
+  els.emptyLicenseCard.hidden = true;
+  els.examCard.hidden = true;
   els.topicCard.hidden = true;
   els.progressBar.hidden = true;
   els.quizCard.hidden = true;
   els.doneCard.hidden = true;
   els.score.hidden = true;
+}
+
+function showLicensePicker() {
+  selectedLicense = null;
+  selectedExam = null;
+  hideAllScreens();
+  els.licenseCard.hidden = false;
+  renderLicenseList();
+}
+
+function renderLicenseList() {
+  els.licenseList.innerHTML = "";
+  Object.entries(LICENSE_INFO).forEach(([license, info]) => {
+    const count = countQuestionsForExams(info.exams);
+    const btn = document.createElement("button");
+    btn.className = "topic-btn";
+    btn.innerHTML = `<span>${info.label}</span><span class="topic-count">${count}</span>`;
+    if (count === 0) {
+      btn.disabled = true;
+    } else {
+      btn.addEventListener("click", () => chooseLicense(license));
+    }
+    els.licenseList.appendChild(btn);
+  });
+}
+
+function countQuestionsForExams(examLabels) {
+  if (examLabels.length === 0) return 0;
+  const ids = new Set();
+  allQuestions.forEach((q) => {
+    if (examLabels.some((label) => q.examTypes.includes(label))) {
+      ids.add(q.id);
+    }
+  });
+  return ids.size;
+}
+
+function chooseLicense(license) {
+  selectedLicense = license;
+  const info = LICENSE_INFO[license];
+  licenseQuestions = allQuestions.filter((q) => q.examTypes.some((t) => info.exams.includes(t)));
+
+  if (info.exams.length === 0) {
+    hideAllScreens();
+    els.emptyLicenseCard.hidden = false;
+    els.emptyLicenseText.textContent = `עבור ${info.label} אין עדיין שאלות מתויגות במאגר הנוכחי.`;
+    return;
+  }
+
+  if (info.exams.length === 1) {
+    showTopicPicker(info.exams[0]);
+  } else {
+    showExamPicker();
+  }
+}
+
+function showExamPicker() {
+  hideAllScreens();
+  els.examCard.hidden = false;
+  els.currentLicenseLabel.textContent = LICENSE_INFO[selectedLicense].label;
   renderExamList();
 }
 
 function renderExamList() {
+  const labels = LICENSE_INFO[selectedLicense].exams;
   const counts = new Map();
-  allQuestions.forEach((q) => {
+  licenseQuestions.forEach((q) => {
     q.examTypes.forEach((examType) => {
-      counts.set(examType, (counts.get(examType) || 0) + 1);
+      if (labels.includes(examType)) {
+        counts.set(examType, (counts.get(examType) || 0) + 1);
+      }
     });
   });
 
@@ -202,15 +294,13 @@ function renderExamList() {
 
 function showTopicPicker(examType) {
   selectedExam = examType;
-  examQuestions = allQuestions.filter((q) => q.examTypes.includes(examType));
+  examQuestions = licenseQuestions.filter((q) => q.examTypes.includes(examType));
 
-  els.examCard.hidden = true;
+  hideAllScreens();
   els.topicCard.hidden = false;
-  els.progressBar.hidden = true;
-  els.quizCard.hidden = true;
-  els.doneCard.hidden = true;
-  els.score.hidden = true;
 
+  const singleExamLicense = LICENSE_INFO[selectedLicense].exams.length <= 1;
+  els.changeExamBtn.textContent = singleExamLicense ? "החלף רישיון" : "החלף בחינה";
   els.currentExamLabel.textContent = examType;
   renderTopicList();
 }
@@ -243,11 +333,9 @@ function startSession(category) {
   currentIndex = 0;
   sessionResults = [];
 
-  els.examCard.hidden = true;
-  els.topicCard.hidden = true;
+  hideAllScreens();
   els.progressBar.hidden = false;
   els.quizCard.hidden = false;
-  els.doneCard.hidden = true;
   els.score.hidden = false;
 
   updateScore();
@@ -266,9 +354,17 @@ function goToNextQuestion() {
 els.nextBtn.addEventListener("click", goToNextQuestion);
 els.skipBtn.addEventListener("click", goToNextQuestion);
 
-els.changeExamBtn.addEventListener("click", showExamPicker);
-els.doneChangeExamBtn.addEventListener("click", showExamPicker);
+els.emptyLicenseBackBtn.addEventListener("click", showLicensePicker);
+els.changeLicenseFromExamBtn.addEventListener("click", showLicensePicker);
+els.doneChangeLicenseBtn.addEventListener("click", showLicensePicker);
 
+els.changeExamBtn.addEventListener("click", () => {
+  if (LICENSE_INFO[selectedLicense].exams.length > 1) {
+    showExamPicker();
+  } else {
+    showLicensePicker();
+  }
+});
 els.changeTopicBtn.addEventListener("click", () => showTopicPicker(selectedExam));
 els.doneChangeTopicBtn.addEventListener("click", () => showTopicPicker(selectedExam));
 
@@ -279,7 +375,7 @@ els.restartBtn.addEventListener("click", () => {
 els.resetProgressBtn.addEventListener("click", () => {
   if (confirm("לאפס את כל ההתקדמות השמורה?")) {
     localStorage.removeItem(STORAGE_KEY);
-    showExamPicker();
+    showLicensePicker();
   }
 });
 
@@ -287,7 +383,7 @@ fetch("data/questions.json")
   .then((res) => res.json())
   .then((data) => {
     allQuestions = data;
-    showExamPicker();
+    showLicensePicker();
   })
   .catch((err) => {
     els.questionText.textContent = "שגיאה בטעינת השאלות. יש להריץ שרת מקומי (לדוגמה: python3 -m http.server).";

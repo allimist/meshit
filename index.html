@@ -14,7 +14,24 @@
     </header>
 
     <main>
-      <section class="card" id="examCard">
+      <section class="card" id="licenseCard">
+        <h2>בחר סוג רישיון (משיט)</h2>
+        <div id="licenseList" class="topic-list"></div>
+      </section>
+
+      <section class="card" id="emptyLicenseCard" hidden>
+        <div class="meta">
+          <button id="emptyLicenseBackBtn" class="btn btn-link">חזרה לרשימת הרישיונות</button>
+        </div>
+        <h2>אין עדיין שאלות מתויגות</h2>
+        <p id="emptyLicenseText" class="empty-text"></p>
+      </section>
+
+      <section class="card" id="examCard" hidden>
+        <div class="meta">
+          <button id="changeLicenseFromExamBtn" class="btn btn-link">החלף רישיון</button>
+          <span id="currentLicenseLabel" class="question-number"></span>
+        </div>
         <h2>בחר בחינה</h2>
         <div id="examList" class="topic-list"></div>
       </section>
@@ -58,7 +75,7 @@
         <p id="doneSummary"></p>
         <button id="restartBtn" class="btn btn-primary">נסה שוב</button>
         <button id="doneChangeTopicBtn" class="btn btn-link">בחר נושא אחר</button>
-        <button id="doneChangeExamBtn" class="btn btn-link">בחר בחינה אחרת</button>
+        <button id="doneChangeLicenseBtn" class="btn btn-link">בחר רישיון אחר</button>
       </section>
     </main>
 
