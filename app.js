@@ -1,6 +1,8 @@
 const QUESTION_LIMIT = 5;
 const STORAGE_KEY = "meshitProgress";
+const SETTINGS_KEY = "meshitSettings";
 const SIGN_REGEX = /תמונה (\d+)/;
+const AUTO_ADVANCE_DELAY = 1100;
 
 // Maps official משיט license numbers to the Exam_Types values that actually
 // appear in the xls data. Some licenses (21 sailing, 40 commercial ship, 50
@@ -55,8 +57,15 @@ const els = {
   doneChangeTopicBtn: document.getElementById("doneChangeTopicBtn"),
   doneChangeLicenseBtn: document.getElementById("doneChangeLicenseBtn"),
   resetProgressBtn: document.getElementById("resetProgressBtn"),
+  settingsBtn: document.getElementById("settingsBtn"),
+  settingsOverlay: document.getElementById("settingsOverlay"),
+  closeSettingsBtn: document.getElementById("closeSettingsBtn"),
+  settingsLicenseSelect: document.getElementById("settingsLicenseSelect"),
+  settingsThemeToggle: document.getElementById("settingsThemeToggle"),
+  settingsAutoAdvanceToggle: document.getElementById("settingsAutoAdvanceToggle"),
 };
 
+let settings = loadSettings();
 let allQuestions = [];
 let licenseQuestions = [];
 let examQuestions = [];
@@ -66,6 +75,7 @@ let selectedCategory = null;
 let questions = [];
 let currentIndex = 0;
 let sessionResults = [];
+let autoAdvanceTimer = null;
 
 function loadProgress() {
   try {
@@ -77,6 +87,56 @@ function loadProgress() {
 
 function saveProgress(progress) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+}
+
+function loadSettings() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {};
+    return {
+      theme: stored.theme === "light" ? "light" : "dark",
+      autoAdvance: stored.autoAdvance !== false,
+    };
+  } catch {
+    return { theme: "dark", autoAdvance: true };
+  }
+}
+
+function saveSettings(partial) {
+  const next = { ...settings, ...partial };
+  settings = next;
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+}
+
+function applyTheme() {
+  document.documentElement.setAttribute("data-theme", settings.theme);
+}
+
+function openSettings() {
+  els.settingsThemeToggle.checked = settings.theme === "light";
+  els.settingsAutoAdvanceToggle.checked = settings.autoAdvance;
+  els.settingsLicenseSelect.value = selectedLicense || "";
+  els.settingsOverlay.hidden = false;
+}
+
+function closeSettings() {
+  els.settingsOverlay.hidden = true;
+}
+
+function renderSettingsLicenseSelect() {
+  els.settingsLicenseSelect.innerHTML = "";
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "— בחר —";
+  els.settingsLicenseSelect.appendChild(placeholder);
+
+  Object.entries(LICENSE_INFO).forEach(([license, info]) => {
+    const count = countQuestionsForExams(info.exams);
+    const option = document.createElement("option");
+    option.value = license;
+    option.textContent = info.label;
+    option.disabled = count === 0;
+    els.settingsLicenseSelect.appendChild(option);
+  });
 }
 
 function recordAnswer(questionId, result) {
@@ -93,6 +153,8 @@ function recordAnswer(questionId, result) {
   progress[questionId] = entry;
   saveProgress(progress);
 }
+
+applyTheme();
 
 function shuffle(array) {
   const copy = array.slice();
@@ -114,6 +176,7 @@ function updateProgressBar() {
 }
 
 function renderQuestion() {
+  clearTimeout(autoAdvanceTimer);
   const q = questions[currentIndex];
   els.questionCategory.textContent = q.category || "";
   els.questionNumber.textContent = `שאלה ${currentIndex + 1} מתוך ${questions.length}`;
@@ -186,7 +249,11 @@ function handleAnswer(question, chosenAnswer, chosenBtn, allAnswers) {
   sessionResults.push(result);
   updateScore();
 
-  els.nextBtn.hidden = false;
+  if (result === "correct" && settings.autoAdvance) {
+    autoAdvanceTimer = setTimeout(goToNextQuestion, AUTO_ADVANCE_DELAY);
+  } else {
+    els.nextBtn.hidden = false;
+  }
 }
 
 function showDone() {
@@ -198,6 +265,7 @@ function showDone() {
 }
 
 function hideAllScreens() {
+  clearTimeout(autoAdvanceTimer);
   els.licenseCard.hidden = true;
   els.emptyLicenseCard.hidden = true;
   els.examCard.hidden = true;
@@ -379,10 +447,34 @@ els.resetProgressBtn.addEventListener("click", () => {
   }
 });
 
+els.settingsBtn.addEventListener("click", openSettings);
+els.closeSettingsBtn.addEventListener("click", closeSettings);
+els.settingsOverlay.addEventListener("click", (e) => {
+  if (e.target === els.settingsOverlay) closeSettings();
+});
+
+els.settingsThemeToggle.addEventListener("change", () => {
+  saveSettings({ theme: els.settingsThemeToggle.checked ? "light" : "dark" });
+  applyTheme();
+});
+
+els.settingsAutoAdvanceToggle.addEventListener("change", () => {
+  saveSettings({ autoAdvance: els.settingsAutoAdvanceToggle.checked });
+});
+
+els.settingsLicenseSelect.addEventListener("change", () => {
+  const license = els.settingsLicenseSelect.value;
+  if (license) {
+    closeSettings();
+    chooseLicense(license);
+  }
+});
+
 fetch("data/questions.json")
   .then((res) => res.json())
   .then((data) => {
     allQuestions = data;
+    renderSettingsLicenseSelect();
     showLicensePicker();
   })
   .catch((err) => {

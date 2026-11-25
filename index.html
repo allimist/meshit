@@ -10,8 +10,35 @@
   <div class="app">
     <header class="app-header">
       <h1>תרגול בחינת ימאות</h1>
-      <div class="score" id="score" hidden>0 / 0 נכונות</div>
+      <div class="header-actions">
+        <div class="score" id="score" hidden>0 / 0 נכונות</div>
+        <button id="settingsBtn" class="btn-icon" aria-label="הגדרות" title="הגדרות">⚙</button>
+      </div>
     </header>
+
+    <div class="modal-overlay" id="settingsOverlay" hidden>
+      <div class="modal">
+        <div class="modal-header">
+          <h2>הגדרות</h2>
+          <button id="closeSettingsBtn" class="btn-icon" aria-label="סגור">✕</button>
+        </div>
+
+        <div class="setting-row">
+          <label for="settingsLicenseSelect">סוג רישיון</label>
+          <select id="settingsLicenseSelect"></select>
+        </div>
+
+        <div class="setting-row">
+          <label for="settingsThemeToggle">ערכת נושא בהירה</label>
+          <input type="checkbox" id="settingsThemeToggle" class="switch" />
+        </div>
+
+        <div class="setting-row">
+          <label for="settingsAutoAdvanceToggle">מעבר אוטומטי לשאלה הבאה בתשובה נכונה</label>
+          <input type="checkbox" id="settingsAutoAdvanceToggle" class="switch" />
+        </div>
+      </div>
+    </div>
 
     <main>
       <section class="card" id="licenseCard">
