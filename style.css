@@ -1,0 +1,273 @@
+:root {
+  --bg: #0f172a;
+  --card-bg: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --primary: #3b82f6;
+  --correct: #22c55e;
+  --wrong: #f59e0b;
+  --disqualifying: #ef4444;
+  --border: #334155;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+.app {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.app-header h1 {
+  font-size: 1.4rem;
+  margin: 0;
+}
+
+.score {
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.progress-bar {
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: var(--primary);
+  width: 0%;
+  transition: width 0.3s ease;
+}
+
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  flex: 1;
+}
+
+.meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.badge {
+  background: rgba(59, 130, 246, 0.15);
+  color: var(--primary);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+
+.question-number {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.question-text {
+  font-size: 1.15rem;
+  line-height: 1.5;
+  margin: 0 0 20px;
+}
+
+.question-sign {
+  max-width: 220px;
+  max-height: 220px;
+  margin: 0 auto 20px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.question-sign:not([hidden]) {
+  display: block;
+}
+
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.answer-btn {
+  text-align: right;
+  background: #0f172a;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 14px 16px;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  line-height: 1.4;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.answer-btn:hover:not(:disabled) {
+  border-color: var(--primary);
+}
+
+.answer-btn:disabled {
+  cursor: default;
+}
+
+.answer-btn.correct {
+  background: rgba(34, 197, 94, 0.15);
+  border-color: var(--correct);
+}
+
+.answer-btn.wrong {
+  background: rgba(245, 158, 11, 0.15);
+  border-color: var(--wrong);
+}
+
+.answer-btn.disqualifying {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: var(--disqualifying);
+}
+
+.answer-flag {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.answer-flag.correct {
+  background: var(--correct);
+  color: #052e13;
+}
+
+.answer-flag.disqualifying {
+  background: var(--disqualifying);
+  color: #350a0a;
+}
+
+.feedback {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.feedback.correct {
+  background: rgba(34, 197, 94, 0.15);
+  color: var(--correct);
+}
+
+.feedback.wrong {
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--wrong);
+}
+
+.feedback.disqualifying {
+  background: rgba(239, 68, 68, 0.18);
+  color: var(--disqualifying);
+}
+
+.controls {
+  margin-top: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.topic-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.topic-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: right;
+  background: #0f172a;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.topic-btn:hover {
+  border-color: var(--primary);
+}
+
+.topic-count {
+  color: var(--muted);
+  font-size: 0.8rem;
+  background: rgba(148, 163, 184, 0.15);
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+.btn {
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.btn-secondary:hover {
+  border-color: var(--muted);
+}
+
+.controls-right {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-link {
+  background: none;
+  color: var(--muted);
+  text-decoration: underline;
+  padding: 0;
+}
+
+.app-footer {
+  text-align: center;
+  margin-top: 24px;
+}

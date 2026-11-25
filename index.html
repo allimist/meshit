@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>תרגול בחינת ימאות</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <h1>תרגול בחינת ימאות</h1>
+      <div class="score" id="score" hidden>0 / 0 נכונות</div>
+    </header>
+
+    <main>
+      <section class="card" id="examCard">
+        <h2>בחר בחינה</h2>
+        <div id="examList" class="topic-list"></div>
+      </section>
+
+      <section class="card" id="topicCard" hidden>
+        <div class="meta">
+          <button id="changeExamBtn" class="btn btn-link">החלף בחינה</button>
+          <span id="currentExamLabel" class="question-number"></span>
+        </div>
+        <h2>בחר נושא לתרגול</h2>
+        <div id="topicList" class="topic-list"></div>
+      </section>
+
+      <div class="progress-bar" id="progressBar" hidden>
+        <div class="progress-bar-fill" id="progressFill"></div>
+      </div>
+
+      <section class="card" id="quizCard" hidden>
+        <div class="meta">
+          <span id="questionCategory" class="badge"></span>
+          <span class="question-number">
+            <span id="questionNumber"></span>
+            · <span id="questionBankNumber"></span>
+          </span>
+        </div>
+        <h2 id="questionText" class="question-text"></h2>
+        <img id="questionSign" class="question-sign" hidden alt="סימן המוזכר בשאלה" />
+        <div id="answers" class="answers"></div>
+        <div id="feedback" class="feedback" hidden></div>
+        <div class="controls">
+          <button id="changeTopicBtn" class="btn btn-link">החלף נושא</button>
+          <div class="controls-right">
+            <button id="skipBtn" class="btn btn-secondary">דלג</button>
+            <button id="nextBtn" class="btn btn-primary" hidden>הבא</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="doneCard" class="card" hidden>
+        <h2>סיימת!</h2>
+        <p id="doneSummary"></p>
+        <button id="restartBtn" class="btn btn-primary">נסה שוב</button>
+        <button id="doneChangeTopicBtn" class="btn btn-link">בחר נושא אחר</button>
+        <button id="doneChangeExamBtn" class="btn btn-link">בחר בחינה אחרת</button>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <button id="resetProgressBtn" class="btn btn-link">איפוס התקדמות שמורה</button>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
