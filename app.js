@@ -1,4 +1,3 @@
-const QUESTION_LIMIT = 5;
 const STORAGE_KEY = "meshitProgress";
 const SETTINGS_KEY = "meshitSettings";
 const SIGN_REGEX = /תמונה (\d+)/;
@@ -38,6 +37,7 @@ const els = {
   currentLicenseLabel: document.getElementById("currentLicenseLabel"),
   topicCard: document.getElementById("topicCard"),
   topicList: document.getElementById("topicList"),
+  topicTotalCount: document.getElementById("topicTotalCount"),
   changeExamBtn: document.getElementById("changeExamBtn"),
   currentExamLabel: document.getElementById("currentExamLabel"),
   quizCard: document.getElementById("quizCard"),
@@ -63,6 +63,8 @@ const els = {
   settingsLicenseSelect: document.getElementById("settingsLicenseSelect"),
   settingsThemeToggle: document.getElementById("settingsThemeToggle"),
   settingsAutoAdvanceToggle: document.getElementById("settingsAutoAdvanceToggle"),
+  settingsShuffleQuestionsToggle: document.getElementById("settingsShuffleQuestionsToggle"),
+  settingsShuffleAnswersToggle: document.getElementById("settingsShuffleAnswersToggle"),
 };
 
 let settings = loadSettings();
@@ -95,9 +97,11 @@ function loadSettings() {
     return {
       theme: stored.theme === "light" ? "light" : "dark",
       autoAdvance: stored.autoAdvance !== false,
+      shuffleQuestions: stored.shuffleQuestions === true,
+      shuffleAnswers: stored.shuffleAnswers !== false,
     };
   } catch {
-    return { theme: "dark", autoAdvance: true };
+    return { theme: "dark", autoAdvance: true, shuffleQuestions: false, shuffleAnswers: true };
   }
 }
 
@@ -114,6 +118,8 @@ function applyTheme() {
 function openSettings() {
   els.settingsThemeToggle.checked = settings.theme === "light";
   els.settingsAutoAdvanceToggle.checked = settings.autoAdvance;
+  els.settingsShuffleQuestionsToggle.checked = settings.shuffleQuestions;
+  els.settingsShuffleAnswersToggle.checked = settings.shuffleAnswers;
   els.settingsLicenseSelect.value = selectedLicense || "";
   els.settingsOverlay.hidden = false;
 }
@@ -198,7 +204,7 @@ function renderQuestion() {
   els.skipBtn.hidden = false;
   els.answers.innerHTML = "";
 
-  const shuffledAnswers = shuffle(q.answers);
+  const shuffledAnswers = settings.shuffleAnswers ? shuffle(q.answers) : q.answers.slice();
 
   shuffledAnswers.forEach((answer) => {
     const btn = document.createElement("button");
@@ -374,6 +380,8 @@ function showTopicPicker(examType) {
 }
 
 function renderTopicList() {
+  els.topicTotalCount.textContent = `(סה״כ ${examQuestions.length} שאלות)`;
+
   const counts = new Map();
   examQuestions.forEach((q) => {
     counts.set(q.category, (counts.get(q.category) || 0) + 1);
@@ -393,10 +401,10 @@ function renderTopicList() {
 
 function startSession(category) {
   selectedCategory = category;
-  questions = examQuestions
+  const ordered = examQuestions
     .filter((q) => q.category === category)
-    .sort((a, b) => a.number - b.number)
-    .slice(0, QUESTION_LIMIT);
+    .sort((a, b) => a.number - b.number);
+  questions = settings.shuffleQuestions ? shuffle(ordered) : ordered;
 
   currentIndex = 0;
   sessionResults = [];
@@ -460,6 +468,16 @@ els.settingsThemeToggle.addEventListener("change", () => {
 
 els.settingsAutoAdvanceToggle.addEventListener("change", () => {
   saveSettings({ autoAdvance: els.settingsAutoAdvanceToggle.checked });
+});
+
+els.settingsShuffleQuestionsToggle.addEventListener("change", () => {
+  saveSettings({ shuffleQuestions: els.settingsShuffleQuestionsToggle.checked });
+  if (selectedCategory) startSession(selectedCategory);
+});
+
+els.settingsShuffleAnswersToggle.addEventListener("change", () => {
+  saveSettings({ shuffleAnswers: els.settingsShuffleAnswersToggle.checked });
+  if (questions.length) renderQuestion();
 });
 
 els.settingsLicenseSelect.addEventListener("change", () => {

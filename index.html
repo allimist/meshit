@@ -37,6 +37,16 @@
           <label for="settingsAutoAdvanceToggle">מעבר אוטומטי לשאלה הבאה בתשובה נכונה</label>
           <input type="checkbox" id="settingsAutoAdvanceToggle" class="switch" />
         </div>
+
+        <div class="setting-row">
+          <label for="settingsShuffleQuestionsToggle">סדר שאלות אקראי</label>
+          <input type="checkbox" id="settingsShuffleQuestionsToggle" class="switch" />
+        </div>
+
+        <div class="setting-row">
+          <label for="settingsShuffleAnswersToggle">סדר תשובות אקראי</label>
+          <input type="checkbox" id="settingsShuffleAnswersToggle" class="switch" />
+        </div>
       </div>
     </div>
 
@@ -68,7 +78,7 @@
           <button id="changeExamBtn" class="btn btn-link">החלף בחינה</button>
           <span id="currentExamLabel" class="question-number"></span>
         </div>
-        <h2>בחר נושא לתרגול</h2>
+        <h2>בחר נושא לתרגול <span id="topicTotalCount" class="topic-count"></span></h2>
         <div id="topicList" class="topic-list"></div>
       </section>
 
