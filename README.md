@@ -1,0 +1,69 @@
+# Meshit — Israeli Boating License Exam Practice
+
+A lightweight, dependency-free web app for practicing the Israeli boating license theory exams (**משיט / Meshit**). The UI is in Hebrew (RTL) and covers the official question bank — about 1,400 questions, including the sign and day-shape images that go with them.
+
+## Features
+
+- **License selection**: Meshit 11 (personal watercraft), 12 and 13 (motorboats), 20 (passenger vessel for hire) and 30 (coastal skipper). Each license is mapped to its theory exams.
+- **Exam and topic picker**: choose an exam, then a topic, with question counts shown for each.
+- **Instant feedback**: correct and incorrect answers are highlighted right away, and *disqualifying* answers are flagged.
+- **Sign images**: questions that refer to a picture ("תמונה N") show the matching image from `assets/signs/`.
+- **Progress tracking**: attempts and correct/incorrect counts for each question are saved in `localStorage`.
+- **Settings**:
+  - Switch license
+  - Light/dark theme
+  - Auto-advance after a correct answer
+  - Shuffle question order
+  - Shuffle answer order
+
+## Tech Stack
+
+- Plain HTML, CSS and vanilla JavaScript, with no framework and no build step
+- Question data in a static JSON file (`data/questions.json`)
+- Python helper script to regenerate the data from the official `.xls` question bank
+
+## Getting Started
+
+The app loads `data/questions.json` with `fetch`, so you need to serve it over HTTP. Opening `index.html` directly from disk won't work.
+
+```bash
+git clone https://github.com/allimist/meshit.git
+cd meshit
+python3 -m http.server 8000
+```
+
+Then open <http://localhost:8000> in your browser.
+
+## Regenerating the Question Data
+
+If you have an updated copy of the question bank (`meshit.xls`), rebuild the JSON:
+
+```bash
+pip install xlrd
+python3 tools/convert_xls_to_json.py
+```
+
+This writes `data/questions.json`.
+
+## Project Structure
+
+```
+.
+├── index.html                  # App shell (Hebrew, RTL)
+├── app.js                      # Quiz logic, settings, progress tracking
+├── style.css                   # Styles (light/dark themes)
+├── data/questions.json         # Question bank (generated)
+├── assets/signs/               # Sign / day-shape images referenced by questions
+├── tools/convert_xls_to_json.py# XLS → JSON converter
+├── meshit.xls                  # Source question bank
+├── circle_of_situations.pdf    # Reference material
+└── lights_detection.pdf        # Reference material
+```
+
+## Notes
+
+Licenses 21, 40, 50 and 60 appear in the license list but are marked unavailable, because the source dataset has no separate theory-exam tag for them.
+
+## Disclaimer
+
+This is an unofficial study tool and is not affiliated with the Israeli Shipping and Ports Authority. Always check with official sources before your exam.
