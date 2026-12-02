@@ -48,6 +48,7 @@ const els = {
   questionBankNumber: document.getElementById("questionBankNumber"),
   questionText: document.getElementById("questionText"),
   questionSign: document.getElementById("questionSign"),
+  situationDiagram: document.getElementById("situationDiagram"),
   answers: document.getElementById("answers"),
   feedback: document.getElementById("feedback"),
   nextBtn: document.getElementById("nextBtn"),
@@ -181,6 +182,71 @@ function updateProgressBar() {
   els.progressFill.style.width = `${pct}%`;
 }
 
+// Vessel positions from "circle of situations" (תמונה 127): 16 vessels around
+// a circle, clockwise from the top in 22.5° steps, each pointing at the center.
+const VESSEL_COLORS = {
+  blue: { fill: "#3366ff", stroke: "#0000ee" },
+  magenta: { fill: "#ff00ff", stroke: "#ff0000" },
+  green: { fill: "#99cc00", stroke: "#008000" },
+  gray: { fill: "#c0c0c0", stroke: "#000000" },
+  orange: { fill: "#ffcc99", stroke: "#ff6600" },
+};
+const VESSEL_COLOR_BY_LETTER = {
+  A: "blue", B: "gray", C: "green", D: "orange",
+  E: "magenta", F: "orange", G: "green", H: "gray",
+  I: "magenta", J: "gray", K: "green", L: "orange",
+  M: "blue", N: "orange", O: "green", P: "gray",
+};
+// In the source diagram E and I point away from the center (E east, I south);
+// every other vessel points toward the center.
+const OUTWARD_VESSELS = new Set(["E", "I"]);
+const NON_VESSEL_CATEGORIES = new Set(["תחזית מזג אוויר", "מצפן", "ניווט מכשירים - כללי"]);
+const FLAG_REGEX = /דגל\s*"?[A-Z]"?/g;
+// Standalone A–P, but not part of a word or a dotted acronym like G.P.S / M.O.B.
+// Also skip letters glued to digits/degree marks (coordinates like 34º58΄E, 1A).
+const VESSEL_LETTER_REGEX = /(?<![A-Za-z0-9º°΄`']|[A-Za-z]\.)([A-P])(?![A-Za-z0-9]|\.[A-Za-z])/g;
+
+function extractVesselLetters(q) {
+  if (NON_VESSEL_CATEGORIES.has(q.category)) return [];
+  const text = q.question.replace(FLAG_REGEX, "");
+  const letters = [...new Set([...text.matchAll(VESSEL_LETTER_REGEX)].map((m) => m[1]))];
+  return letters.length >= 2 ? letters : [];
+}
+
+function renderSituationDiagram(letters) {
+  const R_VESSEL = 95; // distance of vessel center from circle center
+  const R_LABEL = 135;
+  // Vessel shape pointing "down" (toward center when placed at the top), bow at y=+28.
+  const hull = "M-10,-28 L10,-28 L10,-10 L0,28 L-10,-10 Z";
+
+  const parts = letters.map((letter) => {
+    const index = letter.charCodeAt(0) - 65;
+    const angle = index * 22.5;
+    const rad = (angle * Math.PI) / 180;
+    const x = Math.sin(rad) * R_VESSEL;
+    const y = -Math.cos(rad) * R_VESSEL;
+    const lx = Math.sin(rad) * R_LABEL;
+    const ly = -Math.cos(rad) * R_LABEL;
+    const color = VESSEL_COLORS[VESSEL_COLOR_BY_LETTER[letter]];
+    const rotation = OUTWARD_VESSELS.has(letter) ? angle + 180 : angle;
+    return `
+      <line x1="0" y1="0" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="sd-line" />
+      <path d="${hull}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rotation})"
+        fill="${color.fill}" stroke="${color.stroke}" stroke-width="2" stroke-linejoin="round" />
+      <rect x="${(lx - 14).toFixed(1)}" y="${(ly - 14).toFixed(1)}" width="28" height="28"
+        class="sd-label-box" stroke="${color.stroke}" />
+      <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" class="sd-label" fill="${color.stroke}">${letter}</text>`;
+  });
+
+  return `
+    <svg viewBox="-160 -160 320 320" role="img" aria-label="מצבי שייט: ${letters.join(", ")}">
+      <circle cx="0" cy="0" r="${R_VESSEL}" class="sd-ring" />
+      <text x="0" y="-150" class="sd-north">N ↑</text>
+      ${parts.join("")}
+      <circle cx="0" cy="0" r="3" class="sd-center" />
+    </svg>`;
+}
+
 function renderQuestion() {
   clearTimeout(autoAdvanceTimer);
   const q = questions[currentIndex];
@@ -196,6 +262,15 @@ function renderQuestion() {
   } else {
     els.questionSign.removeAttribute("src");
     els.questionSign.hidden = true;
+  }
+
+  const vesselLetters = extractVesselLetters(q);
+  if (vesselLetters.length) {
+    els.situationDiagram.innerHTML = renderSituationDiagram(vesselLetters);
+    els.situationDiagram.hidden = false;
+  } else {
+    els.situationDiagram.innerHTML = "";
+    els.situationDiagram.hidden = true;
   }
 
   els.feedback.hidden = true;

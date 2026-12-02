@@ -235,6 +235,57 @@ body {
   display: block;
 }
 
+.situation-diagram {
+  direction: ltr;
+  width: 100%;
+  max-width: 260px;
+  margin: 0 auto 20px;
+}
+
+.situation-diagram:not([hidden]) {
+  display: block;
+}
+
+.situation-diagram svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.situation-diagram .sd-ring {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.situation-diagram .sd-line {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+.situation-diagram .sd-center {
+  fill: var(--muted);
+}
+
+.situation-diagram .sd-north {
+  fill: var(--muted);
+  font-size: 13px;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.situation-diagram .sd-label-box {
+  fill: #ffffff;
+  stroke-width: 3;
+}
+
+.situation-diagram .sd-label {
+  font: bold 18px "Times New Roman", serif;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
 .answers {
   display: flex;
   flex-direction: column;
