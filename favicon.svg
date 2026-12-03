@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#0f172a"/>
+  <!-- sails -->
+  <path d="M31 10 L31 40 L14 40 Z" fill="#ffffff"/>
+  <path d="M35 16 L35 40 L48 40 Z" fill="#3b82f6"/>
+  <!-- hull -->
+  <path d="M10 44 L54 44 L47 53 L17 53 Z" fill="#f59e0b"/>
+</svg>
