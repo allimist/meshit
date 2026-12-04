@@ -2,6 +2,8 @@
 
 A lightweight, dependency-free web app for practicing the Israeli boating license theory exams (**משיט / Meshit**). The UI is in Hebrew (RTL) and covers the official question bank — about 1,400 questions, including the sign and day-shape images that go with them.
 
+**Live demo: https://allimist.github.io/meshit/**
+
 ## Features
 
 - **License selection**: Meshit 11 (personal watercraft), 12 and 13 (motorboats), 20 (passenger vessel for hire) and 30 (coastal skipper). Each license is mapped to its theory exams.
