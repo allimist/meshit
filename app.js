@@ -1,6 +1,39 @@
 const STORAGE_KEY = "meshitProgress";
 const SETTINGS_KEY = "meshitSettings";
-const SIGN_REGEX = /תמונה (\d+)/;
+// "תמונה 26", "בתמונה "81"", "תמונות 84 ו-85", "תמונות 92 + 93"
+const SIGN_REGEX = /תמונ(?:ה|ות)\s*"?(\d+(?:\s*(?:\+|ו\s*[-–]?|,)\s*\d+)*)/g;
+
+function extractSignNumbers(text) {
+  const nums = [];
+  for (const m of text.matchAll(SIGN_REGEX)) {
+    for (const n of m[1].match(/\d+/g)) {
+      if (!nums.includes(n)) nums.push(n);
+    }
+  }
+  return nums;
+}
+
+function renderSigns(container, text, withCaption = false) {
+  const nums = extractSignNumbers(text);
+  container.innerHTML = "";
+  nums.forEach((n) => {
+    const img = document.createElement("img");
+    img.src = `assets/signs/${n}.png`;
+    img.alt = `תמונה ${n}`;
+    img.title = `תמונה ${n}`;
+    img.loading = "lazy";
+    if (withCaption) {
+      const figure = document.createElement("figure");
+      const caption = document.createElement("figcaption");
+      caption.textContent = `תמונה ${n}`;
+      figure.append(img, caption);
+      container.appendChild(figure);
+    } else {
+      container.appendChild(img);
+    }
+  });
+  container.hidden = nums.length === 0;
+}
 const AUTO_ADVANCE_DELAY = 1100;
 
 // Maps official משיט license numbers to the Exam_Types values that actually
@@ -28,6 +61,7 @@ const els = {
   progressFill: document.getElementById("progressFill"),
   licenseCard: document.getElementById("licenseCard"),
   licenseList: document.getElementById("licenseList"),
+  practiceList: document.getElementById("practiceList"),
   emptyLicenseCard: document.getElementById("emptyLicenseCard"),
   emptyLicenseText: document.getElementById("emptyLicenseText"),
   emptyLicenseBackBtn: document.getElementById("emptyLicenseBackBtn"),
@@ -47,7 +81,7 @@ const els = {
   questionNumber: document.getElementById("questionNumber"),
   questionBankNumber: document.getElementById("questionBankNumber"),
   questionText: document.getElementById("questionText"),
-  questionSign: document.getElementById("questionSign"),
+  questionSigns: document.getElementById("questionSigns"),
   situationDiagram: document.getElementById("situationDiagram"),
   answers: document.getElementById("answers"),
   feedback: document.getElementById("feedback"),
@@ -182,6 +216,58 @@ function updateProgressBar() {
   els.progressFill.style.width = `${pct}%`;
 }
 
+// Flag practice (not tied to any exam): one question per international code
+// flag, in image order. Meanings follow the question bank's wording where it
+// has one (B, A, O, Q) and the International Code of Signals otherwise.
+const FLAG_PRACTICE = "דגלי קוד בינלאומיים";
+const FLAGS = [
+  { image: 91, letter: "U", meaning: "אתה מתקדם לקראת סכנה." },
+  { image: 92, letter: "N", meaning: "לא (שלילה)." },
+  { image: 93, letter: "C", meaning: "כן (חיוב)." },
+  { image: 94, letter: "T", meaning: "התרחק ממני, אני עוסק בדיג במכמורת זוגית." },
+  { image: 95, letter: "B", meaning: "אני נושא, טוען או פורק מטען מסוכן." },
+  { image: 96, letter: "S", meaning: "המנועים שלי פועלים לאחור." },
+  { image: 97, letter: "G", meaning: "אני זקוק לנתב (פיילוט)." },
+  { image: 98, letter: "A", meaning: "יש לי צוללים במים, התרחק ממני (לפחות 200 מ') והאט." },
+  { image: 99, letter: "K", meaning: "אני מבקש ליצור איתך קשר." },
+  { image: 100, letter: "H", meaning: "יש נתב (פיילוט) על הסיפון." },
+  { image: 101, letter: "L", meaning: "עצור את כלי השייט שלך מיד." },
+  { image: 102, letter: "D", meaning: "התרחק ממני, אני מתמרן בקושי." },
+  { image: 103, letter: "I", meaning: "אני משנה את כיווני שמאלה." },
+  { image: 104, letter: "O", meaning: "אדם בים!" },
+  { image: 105, letter: "E", meaning: "אני משנה את כיווני ימינה." },
+  { image: 106, letter: "Q", meaning: "ספינתי בריאה, מבקש רשות לפעולה חופשית בנמל." },
+  { image: 107, letter: "X", meaning: "הפסק את ביצוע כוונותיך ושים לב לאותותיי." },
+  { image: 108, letter: "P", meaning: "בנמל: כל הצוות לחזור לספינה, הספינה עומדת להפליג." },
+  { image: 109, letter: "F", meaning: "אני מושבת, צור איתי קשר." },
+  { image: 110, letter: "V", meaning: "אני זקוק לסיוע." },
+];
+
+// Builds fresh questions each session: the flag's own meaning plus 3 meanings
+// of other random flags, with the correct answer at a random position.
+function buildFlagQuestions() {
+  return FLAGS.map((flag) => {
+    const wrong = shuffle(FLAGS.filter((f) => f !== flag))
+      .slice(0, 3)
+      .map((f) => ({ text: f.meaning, correct: false, disqualifying: false }));
+    const answers = [...wrong];
+    answers.splice(Math.floor(Math.random() * 4), 0, {
+      text: flag.meaning,
+      correct: true,
+      disqualifying: false,
+    });
+    return {
+      id: `flag-${flag.image}`,
+      number: flag.image,
+      letter: flag.letter,
+      question: `מה פירוש דגל הקוד שבתמונה ${flag.image}?`,
+      category: FLAG_PRACTICE,
+      examTypes: [],
+      answers,
+    };
+  });
+}
+
 // Vessel positions from "circle of situations" (תמונה 127): 16 vessels around
 // a circle, clockwise from the top in 22.5° steps, each pointing at the center.
 const VESSEL_COLORS = {
@@ -252,17 +338,10 @@ function renderQuestion() {
   const q = questions[currentIndex];
   els.questionCategory.textContent = q.category || "";
   els.questionNumber.textContent = `שאלה ${currentIndex + 1} מתוך ${questions.length}`;
-  els.questionBankNumber.textContent = `מס' ${q.number} במאגר`;
+  els.questionBankNumber.textContent = q.letter ? `דגל ${q.letter}` : `מס' ${q.number} במאגר`;
   els.questionText.textContent = q.question;
 
-  const signMatch = q.question.match(SIGN_REGEX);
-  if (signMatch) {
-    els.questionSign.src = `assets/signs/${signMatch[1]}.png`;
-    els.questionSign.hidden = false;
-  } else {
-    els.questionSign.removeAttribute("src");
-    els.questionSign.hidden = true;
-  }
+  renderSigns(els.questionSigns, q.question);
 
   const vesselLetters = extractVesselLetters(q);
   if (vesselLetters.length) {
@@ -284,7 +363,16 @@ function renderQuestion() {
   shuffledAnswers.forEach((answer) => {
     const btn = document.createElement("button");
     btn.className = "answer-btn";
-    btn.textContent = answer.text;
+    // Answers that reference pictures show only the pictures and their numbers.
+    const signs = document.createElement("div");
+    signs.className = "answer-signs";
+    renderSigns(signs, answer.text, true);
+    if (signs.hidden) {
+      btn.textContent = answer.text;
+    } else {
+      btn.title = answer.text;
+      btn.appendChild(signs);
+    }
     btn.addEventListener("click", () => handleAnswer(q, answer, btn, shuffledAnswers));
     els.answers.appendChild(btn);
   });
@@ -360,6 +448,7 @@ function hideAllScreens() {
 function showLicensePicker() {
   selectedLicense = null;
   selectedExam = null;
+  selectedCategory = null;
   hideAllScreens();
   els.licenseCard.hidden = false;
   renderLicenseList();
@@ -379,6 +468,13 @@ function renderLicenseList() {
     }
     els.licenseList.appendChild(btn);
   });
+
+  els.practiceList.innerHTML = "";
+  const flagBtn = document.createElement("button");
+  flagBtn.className = "topic-btn";
+  flagBtn.innerHTML = `<span>${FLAG_PRACTICE}</span><span class="topic-count">${FLAGS.length}</span>`;
+  flagBtn.addEventListener("click", () => startSession(FLAG_PRACTICE));
+  els.practiceList.appendChild(flagBtn);
 }
 
 function countQuestionsForExams(examLabels) {
@@ -476,9 +572,10 @@ function renderTopicList() {
 
 function startSession(category) {
   selectedCategory = category;
-  const ordered = examQuestions
-    .filter((q) => q.category === category)
-    .sort((a, b) => a.number - b.number);
+  const ordered =
+    category === FLAG_PRACTICE
+      ? buildFlagQuestions()
+      : examQuestions.filter((q) => q.category === category).sort((a, b) => a.number - b.number);
   questions = settings.shuffleQuestions ? shuffle(ordered) : ordered;
 
   currentIndex = 0;
@@ -516,8 +613,16 @@ els.changeExamBtn.addEventListener("click", () => {
     showLicensePicker();
   }
 });
-els.changeTopicBtn.addEventListener("click", () => showTopicPicker(selectedExam));
-els.doneChangeTopicBtn.addEventListener("click", () => showTopicPicker(selectedExam));
+// Flag practice has no exam/topic list behind it, so "change topic" goes home.
+function backToTopics() {
+  if (selectedCategory === FLAG_PRACTICE || !selectedExam) {
+    showLicensePicker();
+  } else {
+    showTopicPicker(selectedExam);
+  }
+}
+els.changeTopicBtn.addEventListener("click", backToTopics);
+els.doneChangeTopicBtn.addEventListener("click", backToTopics);
 
 els.restartBtn.addEventListener("click", () => {
   if (selectedCategory) startSession(selectedCategory);

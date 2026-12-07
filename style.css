@@ -223,16 +223,49 @@ body {
   margin: 0 0 20px;
 }
 
-.question-sign {
+.question-signs {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 auto 20px;
+}
+
+.question-signs:not([hidden]) {
+  display: flex;
+}
+
+.question-signs img {
   max-width: 220px;
   max-height: 220px;
-  margin: 0 auto 20px;
   border-radius: 8px;
   border: 1px solid var(--border);
 }
 
-.question-sign:not([hidden]) {
-  display: block;
+.answer-btn .answer-signs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.answer-btn .answer-signs figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.answer-btn .answer-signs figcaption {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.answer-btn .answer-signs img {
+  max-width: 120px;
+  max-height: 120px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #fff;
 }
 
 .situation-diagram {
@@ -457,4 +490,8 @@ body {
 .app-footer {
   text-align: center;
   margin-top: 24px;
+}
+
+.practice-title {
+  margin-top: 28px;
 }

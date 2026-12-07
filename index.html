@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>תרגול בחינת ימאות</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="stylesheet" href="style.css?v=2" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <div class="app">
@@ -55,6 +55,8 @@
       <section class="card" id="licenseCard">
         <h2>בחר סוג רישיון (משיט)</h2>
         <div id="licenseList" class="topic-list"></div>
+        <h2 class="practice-title">תרגול נוסף (לא קשור לבחינות)</h2>
+        <div id="practiceList" class="topic-list"></div>
       </section>
 
       <section class="card" id="emptyLicenseCard" hidden>
@@ -96,7 +98,7 @@
           </span>
         </div>
         <h2 id="questionText" class="question-text"></h2>
-        <img id="questionSign" class="question-sign" hidden alt="סימן המוזכר בשאלה" />
+        <div id="questionSigns" class="question-signs" hidden></div>
         <div id="situationDiagram" class="situation-diagram" hidden></div>
         <div id="answers" class="answers"></div>
         <div id="feedback" class="feedback" hidden></div>
@@ -123,6 +125,6 @@
     </footer>
   </div>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
