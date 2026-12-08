@@ -62,6 +62,7 @@ const els = {
   licenseCard: document.getElementById("licenseCard"),
   licenseList: document.getElementById("licenseList"),
   practiceList: document.getElementById("practiceList"),
+  flagsRefLink: document.getElementById("flagsRefLink"),
   emptyLicenseCard: document.getElementById("emptyLicenseCard"),
   emptyLicenseText: document.getElementById("emptyLicenseText"),
   emptyLicenseBackBtn: document.getElementById("emptyLicenseBackBtn"),
@@ -577,6 +578,7 @@ function startSession(category) {
       ? buildFlagQuestions()
       : examQuestions.filter((q) => q.category === category).sort((a, b) => a.number - b.number);
   questions = settings.shuffleQuestions ? shuffle(ordered) : ordered;
+  els.flagsRefLink.hidden = category !== FLAG_PRACTICE;
 
   currentIndex = 0;
   sessionResults = [];

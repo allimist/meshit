@@ -495,3 +495,13 @@ body {
 .practice-title {
   margin-top: 28px;
 }
+
+.ref-link {
+  color: var(--primary);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.ref-link:hover {
+  text-decoration: underline;
+}
