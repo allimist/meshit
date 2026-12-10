@@ -244,25 +244,130 @@ const FLAGS = [
   { image: 110, letter: "V", meaning: "אני זקוק לסיוע." },
 ];
 
-// Builds fresh questions each session: the flag's own meaning plus 3 meanings
-// of other random flags, with the correct answer at a random position.
-function buildFlagQuestions() {
-  return FLAGS.map((flag) => {
-    const wrong = shuffle(FLAGS.filter((f) => f !== flag))
-      .slice(0, 3)
-      .map((f) => ({ text: f.meaning, correct: false, disqualifying: false }));
-    const answers = [...wrong];
+// Lights practice (not tied to any exam): one question per light picture
+// (images 1–74, as in lights_detection.pdf). verified: true means the meaning
+// comes from the question bank's own answer for that picture; false means it
+// was read from the picture per COLREGs and is shown as "לא מאומת במאגר".
+// Picture conventions (from the verified ones): green left + red right = bow
+// view; green only = starboard side, heading right; red only = port side,
+// heading left; a lone low white = stern light (view from astern).
+const LIGHTS_PRACTICE = "זיהוי אורות";
+const LIGHTS = [
+  { image: 1, verified: true, meaning: "מפרשית, מבט מלפנים (חרטומה אליך)." },
+  { image: 2, verified: false, meaning: "כלי שייט המוגבל בשל שוקעו (3 אדומים), מעל 50 מ', מבט מלפנים." },
+  { image: 3, verified: false, meaning: "כלי שייט העוסק בחפירה עם מכשול בצד האורות האדומים, עושה דרכו – מבט מאחור." },
+  { image: 4, verified: false, meaning: "כלי שייט העוסק בדייג (לא מכמורת) עם ציוד דייג הנמשך מעל 150 מ', עושה דרכו – מבט מאחור." },
+  { image: 5, verified: false, meaning: "כלי שייט ממוכן מעל 50 מ', מבט מלפנים." },
+  { image: 6, verified: true, meaning: "גוררת ונגרר המפליגים שמאלה." },
+  { image: 7, verified: false, meaning: "כלי שייט ללא שליטה העושה דרכו, מבט מאחור." },
+  { image: 8, verified: true, meaning: "ספינת דייג, מבט מלפנים." },
+  { image: 9, verified: false, meaning: "כלי שייט העוסק בפינוי מוקשים (3 ירוקים), מבט מלפנים – יש להתרחק 1000 מ'." },
+  { image: 10, verified: false, meaning: "ספינת נתב, מבט מלפנים." },
+  { image: 11, verified: false, meaning: "גוררת המוגבלת בכושרה לתמרן ונגרר, דופן שמאל (מפליגים שמאלה)." },
+  { image: 12, verified: false, meaning: "כלי שייט ממוכן מעל 50 מ', דופן שמאל (מפליג שמאלה)." },
+  { image: 13, verified: true, meaning: "מפרשית המפליגה שמאלה." },
+  { image: 14, verified: true, meaning: "מפרשית (עם אורות תורן אדום מעל ירוק), דופן ימין." },
+  { image: 15, verified: false, meaning: "כלי שייט ממוכן מתחת ל-50 מ', מבט מלפנים." },
+  { image: 16, verified: true, meaning: "רחפת, מבט מלפנים." },
+  { image: 17, verified: true, meaning: "ירכתי גוררת ונגרר." },
+  { image: 18, verified: false, meaning: "רחפת, מבט מאחור." },
+  { image: 19, verified: false, meaning: "ספינת דייג במכמורת מעל 50 מ', דופן ימין (מפליגה ימינה)." },
+  { image: 20, verified: false, meaning: "כלי שייט ללא שליטה העושה דרכו, מבט ישר מאחור." },
+  { image: 21, verified: true, meaning: "ספינת נתב, מבט מאחור." },
+  { image: 22, verified: true, meaning: "כלי שייט המוגבל בכושרו לתמרן, מעל 50 מ', עושה דרכו – דופן שמאל." },
+  { image: 23, verified: false, meaning: "גוררת המוגבלת בכושרה לתמרן ונגרר, מבט מאחור." },
+  { image: 24, verified: true, meaning: "מפרשית (עם אורות תורן אדום מעל ירוק) החוצה שמאלה." },
+  { image: 25, verified: false, meaning: "כלי שייט המוגבל בשל שוקעו, מעל 50 מ', דופן ימין (מפליג ימינה)." },
+  { image: 26, verified: true, meaning: "מחפר עם אורות מכשול – המכשול בצד האורות האדומים, עוברים בצד הירוקים." },
+  { image: 27, verified: true, meaning: "אור לבן יחיד: כלי שייט עוגן מתחת ל-50 מ', או אור ירכתיים." },
+  { image: 28, verified: true, meaning: "גוררת, אורך הגרירה פחות מ-200 מ', מבט מלפנים." },
+  { image: 29, verified: false, meaning: "ספינת דייג במכמורת המטילה את רשתותיה (2 לבנים אנכיים), מבט מאחור." },
+  { image: 30, verified: true, meaning: "כלי שייט ממוכן מתחת ל-50 מ', דופן שמאל (חוצה מימין לשמאל)." },
+  { image: 31, verified: false, meaning: "כלי שייט העוסק בפינוי מוקשים, דופן ימין." },
+  { image: 32, verified: false, meaning: "כלי שייט העוסק בפינוי מוקשים, מבט מאחור." },
+  { image: 33, verified: true, meaning: "כלי שייט ללא שליטה, דופן שמאל." },
+  { image: 34, verified: false, meaning: "ספינת נתב, דופן ימין (מפליגה ימינה)." },
+  { image: 35, verified: true, meaning: "כלי שייט המוגבל בכושרו לתמרן, מבט מלפנים." },
+  { image: 36, verified: false, meaning: "כלי שייט ממוכן מעל 50 מ' (2 אורות תורן), מבט מלפנים." },
+  { image: 37, verified: false, meaning: "מפרשית (עם אורות תורן אדום מעל ירוק), מבט מאחור." },
+  { image: 38, verified: true, meaning: "כלי שייט המוגבל בשל שוקעו (3 אדומים), מבט מאחור." },
+  { image: 39, verified: true, meaning: "אוניה על שרטון." },
+  { image: 40, verified: false, meaning: "רחפת, דופן ימין (מפליגה ימינה)." },
+  { image: 41, verified: false, meaning: "כלי שייט ממוכן מעל 50 מ', דופן ימין (מפליג ימינה)." },
+  { image: 42, verified: true, meaning: "כלי שייט המוגבל בכושרו לתמרן, מבט מאחור." },
+  { image: 43, verified: true, meaning: "כלי שייט ממוכן מתחת ל-50 מ', מפליג ימינה." },
+  { image: 44, verified: false, meaning: "כלי שייט ממוכן מעל 50 מ' המתקרב אליך בזווית (רואים את שני אורות הצד)." },
+  { image: 45, verified: false, meaning: "כלי שייט ללא שליטה העושה דרכו, דופן ימין." },
+  { image: 46, verified: true, meaning: "ספינת נתב המפליגה שמאלה." },
+  { image: 47, verified: true, meaning: "גוררת המוגבלת בכושרה לתמרן, מבט מלפנים." },
+  { image: 48, verified: true, meaning: "מפרשית המפליגה ימינה." },
+  { image: 49, verified: false, meaning: "כלי שייט המוגבל בשל שוקעו, מעל 50 מ', דופן שמאל (מפליג שמאלה)." },
+  { image: 50, verified: false, meaning: "כלי שייט העוסק בחפירה עם מכשול בצד האורות האדומים, עושה דרכו – מבט מלפנים." },
+  { image: 51, verified: true, meaning: "ספינת דייג (שאינה מכמורת, למשל דייג חכות), דופן ימין." },
+  { image: 52, verified: false, meaning: "כלי שייט ממוכן מעל 50 מ', דופן שמאל (חוצה מימין לשמאל)." },
+  { image: 53, verified: true, meaning: "גוררת ונגרר, דופן ימין." },
+  { image: 54, verified: false, meaning: "כלי שייט העוסק בחפירה, עושה דרכו – דופן ימין, המכשול בצד האורות האדומים." },
+  { image: 55, verified: false, meaning: "ספינת דייג (שאינה מכמורת), דופן שמאל (מפליגה שמאלה)." },
+  { image: 56, verified: false, meaning: "כלי שייט העוסק בפינוי מוקשים, דופן שמאל." },
+  { image: 57, verified: false, meaning: "כלי שייט המוגבל בשל שוקעו, מתחת ל-50 מ', דופן שמאל." },
+  { image: 58, verified: true, meaning: "מפרשית (עם אורות תורן אדום מעל ירוק), מבט מלפנים." },
+  { image: 59, verified: false, meaning: "גוררת המוגבלת בכושרה לתמרן ונגרר, דופן ימין (מפליגים ימינה)." },
+  { image: 60, verified: false, meaning: "גוררת עם נגרר באורך מעל 200 מ' (3 לבנים אנכיים), דופן שמאל." },
+  { image: 61, verified: true, meaning: "כלי שייט עוגן מעל 50 מ', צידו הימני." },
+  { image: 62, verified: false, meaning: "רחפת, דופן שמאל (מפליגה שמאלה)." },
+  { image: 63, verified: false, meaning: "גוררת עם נגרר לצידה, מבט מלפנים." },
+  { image: 64, verified: false, meaning: "ספינת דייג במכמורת (ירוק מעל לבן), מבט מלפנים." },
+  { image: 65, verified: true, meaning: "כלי שייט המוגבל בכושרו לתמרן עקב עבודות (עד 50 מ'), עם מכשול בדופן ימין." },
+  { image: 66, verified: true, meaning: "כלי שייט ללא שליטה, מבט מלפנים." },
+  { image: 67, verified: true, meaning: "אונייה המוגבלת בכושרה לתמרן, מעל 50 מ', מפליגה ימינה." },
+  { image: 68, verified: false, meaning: "כלי שייט העוסק בפינוי מוקשים, מבט מלפנים בזווית." },
+  { image: 69, verified: false, meaning: "כלי שייט ממוכן מתחת ל-50 מ', דופן ימין, נראה גם אור הירכתיים." },
+  { image: 70, verified: true, meaning: "כלי שייט המוגבל בכושרו לתמרן שאינו עושה דרכו (למשל פעילות צלילה) – יש להתרחק 200 מ'." },
+  { image: 71, verified: true, meaning: "אורות כניסה לנמל / למעגן." },
+  { image: 72, verified: false, meaning: "גוררת עם נגרר באורך מעל 200 מ' (3 לבנים אנכיים), דופן ימין." },
+  { image: 73, verified: true, meaning: "כלי שייט ממוכן מתחת ל-50 מ'." },
+  { image: 74, verified: true, meaning: "אורות הנראים ביציאה מנמל / ממעגן." },
+];
+
+const PRACTICES = {
+  [FLAG_PRACTICE]: {
+    items: FLAGS,
+    idPrefix: "flag",
+    question: (item) => `מה פירוש דגל הקוד שבתמונה ${item.image}?`,
+    label: (item) => `דגל ${item.letter}`,
+  },
+  [LIGHTS_PRACTICE]: {
+    items: LIGHTS,
+    idPrefix: "light",
+    question: (item) => `מהו כלי השייט / מה מסמנים האורות שבתמונה ${item.image}?`,
+    label: (item) => (item.verified ? `תמונה ${item.image}` : `תמונה ${item.image} · לא מאומת במאגר`),
+  },
+};
+
+// Builds fresh questions each session: the item's own meaning plus 3 meanings
+// of other random items (distinct texts), with the correct answer at a random position.
+function buildPracticeQuestions(category) {
+  const practice = PRACTICES[category];
+  return practice.items.map((item) => {
+    const wrongTexts = [];
+    for (const other of shuffle(practice.items)) {
+      if (wrongTexts.length === 3) break;
+      if (other.meaning !== item.meaning && !wrongTexts.includes(other.meaning)) {
+        wrongTexts.push(other.meaning);
+      }
+    }
+    const answers = wrongTexts.map((text) => ({ text, correct: false, disqualifying: false }));
     answers.splice(Math.floor(Math.random() * 4), 0, {
-      text: flag.meaning,
+      text: item.meaning,
       correct: true,
       disqualifying: false,
     });
     return {
-      id: `flag-${flag.image}`,
-      number: flag.image,
-      letter: flag.letter,
-      question: `מה פירוש דגל הקוד שבתמונה ${flag.image}?`,
-      category: FLAG_PRACTICE,
+      id: `${practice.idPrefix}-${item.image}`,
+      number: item.image,
+      label: practice.label(item),
+      question: practice.question(item),
+      category,
       examTypes: [],
       answers,
     };
@@ -339,7 +444,7 @@ function renderQuestion() {
   const q = questions[currentIndex];
   els.questionCategory.textContent = q.category || "";
   els.questionNumber.textContent = `שאלה ${currentIndex + 1} מתוך ${questions.length}`;
-  els.questionBankNumber.textContent = q.letter ? `דגל ${q.letter}` : `מס' ${q.number} במאגר`;
+  els.questionBankNumber.textContent = q.label || `מס' ${q.number} במאגר`;
   els.questionText.textContent = q.question;
 
   renderSigns(els.questionSigns, q.question);
@@ -471,11 +576,13 @@ function renderLicenseList() {
   });
 
   els.practiceList.innerHTML = "";
-  const flagBtn = document.createElement("button");
-  flagBtn.className = "topic-btn";
-  flagBtn.innerHTML = `<span>${FLAG_PRACTICE}</span><span class="topic-count">${FLAGS.length}</span>`;
-  flagBtn.addEventListener("click", () => startSession(FLAG_PRACTICE));
-  els.practiceList.appendChild(flagBtn);
+  Object.entries(PRACTICES).forEach(([category, practice]) => {
+    const btn = document.createElement("button");
+    btn.className = "topic-btn";
+    btn.innerHTML = `<span>${category}</span><span class="topic-count">${practice.items.length}</span>`;
+    btn.addEventListener("click", () => startSession(category));
+    els.practiceList.appendChild(btn);
+  });
 }
 
 function countQuestionsForExams(examLabels) {
@@ -574,8 +681,8 @@ function renderTopicList() {
 function startSession(category) {
   selectedCategory = category;
   const ordered =
-    category === FLAG_PRACTICE
-      ? buildFlagQuestions()
+    category in PRACTICES
+      ? buildPracticeQuestions(category)
       : examQuestions.filter((q) => q.category === category).sort((a, b) => a.number - b.number);
   questions = settings.shuffleQuestions ? shuffle(ordered) : ordered;
   els.flagsRefLink.hidden = category !== FLAG_PRACTICE;
@@ -617,7 +724,7 @@ els.changeExamBtn.addEventListener("click", () => {
 });
 // Flag practice has no exam/topic list behind it, so "change topic" goes home.
 function backToTopics() {
-  if (selectedCategory === FLAG_PRACTICE || !selectedExam) {
+  if (selectedCategory in PRACTICES || !selectedExam) {
     showLicensePicker();
   } else {
     showTopicPicker(selectedExam);
