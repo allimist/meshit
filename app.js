@@ -329,6 +329,31 @@ const LIGHTS = [
   { image: 74, verified: true, meaning: "אורות הנראים ביציאה מנמל / ממעגן." },
 ];
 
+const SOUNDS_PRACTICE = "אותות קוליים (עם ובלי ערפל)";
+const CLEAR = "בראות טובה, כלי השייט בטווח ראייה";
+const FOG = "בערפל / ראות מוגבלת, מושמע כל 2 דקות לכל היותר";
+// verified: meaning confirmed by the question bank. 123–126 are read as single Morse
+// letters (K, O, W, A) by their sound pattern, and 112 in clear weather follows COLREGs rule 34(e).
+const SOUNDS = [
+  { image: 111, context: CLEAR, verified: true, meaning: "אני משנה את אורחי לימין." },
+  { image: 112, context: CLEAR, verified: false, meaning: "אני מתקרב לעיקול או לאזור בתעלה צרה שבו ייתכן שכלי שייט מוסתר." },
+  { image: 112, key: "112-fog", context: FOG, verified: true, meaning: "כלי שייט ממוכן העושה דרכו במים (בערפל)." },
+  { image: 113, context: CLEAR, verified: true, meaning: "אני מפעיל מכונות לאחור." },
+  { image: 114, context: CLEAR, verified: true, meaning: "אני משנה את אורחי לשמאל." },
+  { image: 115, context: CLEAR, verified: true, meaning: "אני לא מבין את כוונותיך בתמרונך, שים לב! (ספק / אזהרה)" },
+  { image: 116, context: CLEAR, verified: true, meaning: "בתעלה צרה: אני מתכוון לעקוף אותך מצד שמאל שלך." },
+  { image: 117, context: CLEAR, verified: true, meaning: "בתעלה צרה: אני מסכים לבקשתך לעקוף אותי." },
+  { image: 118, context: FOG, verified: true, meaning: "כלי שייט ממוכן שנעצר ואינו עושה דרכו במים (בערפל)." },
+  { image: 119, context: CLEAR, verified: true, meaning: "צפירה ממושכת ורציפה: כלי השייט במצוקה וזקוק לעזרה." },
+  { image: 120, context: FOG, verified: true, meaning: "כלי שייט נגרר (מאויש), מיד אחרי אות הגוררת (בערפל)." },
+  { image: 121, context: CLEAR, verified: true, meaning: "בתעלה צרה: אני מתכוון לעקוף אותך מצד ימין שלך." },
+  { image: 122, context: FOG, verified: true, meaning: "מפרשית, גוררת/דוחפת, דייג, מוגבל בכושרו לתמרן, מוגבל בשל שוקעו או ללא שליטה (בערפל)." },
+  { image: 123, context: CLEAR, verified: false, meaning: "אות מורס K: אני מבקש ליצור איתך קשר." },
+  { image: 124, context: CLEAR, verified: false, meaning: "אות מורס O: אדם נפל למים." },
+  { image: 125, context: CLEAR, verified: false, meaning: "אות מורס W: אני זקוק לעזרה רפואית." },
+  { image: 126, context: CLEAR, verified: false, meaning: "אות מורס A: צוללן במים, התרחק ממני והאט." },
+];
+
 const PRACTICES = {
   [FLAG_PRACTICE]: {
     items: FLAGS,
@@ -342,6 +367,12 @@ const PRACTICES = {
     question: (item) => `מהו כלי השייט / מה מסמנים האורות שבתמונה ${item.image}?`,
     label: (item) => (item.verified ? `תמונה ${item.image}` : `תמונה ${item.image} · לא מאומת במאגר`),
   },
+  [SOUNDS_PRACTICE]: {
+    items: SOUNDS,
+    idPrefix: "sound",
+    question: (item) => `${item.context}: מה פירוש האות הקולי שבתמונה ${item.image}?`,
+    label: (item) => (item.verified ? `תמונה ${item.image}` : `תמונה ${item.image} · לא מאומת במאגר`),
+  },
 };
 
 // Builds fresh questions each session: the item's own meaning plus 3 meanings
@@ -352,7 +383,11 @@ function buildPracticeQuestions(category) {
     const wrongTexts = [];
     for (const other of shuffle(practice.items)) {
       if (wrongTexts.length === 3) break;
-      if (other.meaning !== item.meaning && !wrongTexts.includes(other.meaning)) {
+      if (
+        other.image !== item.image &&
+        other.meaning !== item.meaning &&
+        !wrongTexts.includes(other.meaning)
+      ) {
         wrongTexts.push(other.meaning);
       }
     }
@@ -363,7 +398,7 @@ function buildPracticeQuestions(category) {
       disqualifying: false,
     });
     return {
-      id: `${practice.idPrefix}-${item.image}`,
+      id: `${practice.idPrefix}-${item.key || item.image}`,
       number: item.image,
       label: practice.label(item),
       question: practice.question(item),
