@@ -13,19 +13,31 @@ function extractSignNumbers(text) {
   return nums;
 }
 
+function t(key, ...args) {
+  const value = UI_TEXT[settings.lang][key];
+  return typeof value === "function" ? value(...args) : value;
+}
+const isEn = () => settings.lang === "en";
+const categoryName = (c) => (isEn() && CATEGORY_EN[c]) || c;
+const examName = (e) => (isEn() && EXAM_EN[e]) || e;
+const licenseLabel = (license) => (isEn() ? LICENSE_LABEL_EN[license] : LICENSE_INFO[license].label);
+const questionText = (q) => (isEn() && q.questionEn) || q.question;
+const answerText = (a) => (isEn() && a.textEn) || a.text;
+
+// Sign numbers are always read from the Hebrew text (the English is display-only).
 function renderSigns(container, text, withCaption = false) {
   const nums = extractSignNumbers(text);
   container.innerHTML = "";
   nums.forEach((n) => {
     const img = document.createElement("img");
     img.src = `assets/signs/${n}.png`;
-    img.alt = `תמונה ${n}`;
-    img.title = `תמונה ${n}`;
+    img.alt = t("image", n);
+    img.title = t("image", n);
     img.loading = "lazy";
     if (withCaption) {
       const figure = document.createElement("figure");
       const caption = document.createElement("figcaption");
-      caption.textContent = `תמונה ${n}`;
+      caption.textContent = t("image", n);
       figure.append(img, caption);
       container.appendChild(figure);
     } else {
@@ -101,6 +113,8 @@ const els = {
   settingsAutoAdvanceToggle: document.getElementById("settingsAutoAdvanceToggle"),
   settingsShuffleQuestionsToggle: document.getElementById("settingsShuffleQuestionsToggle"),
   settingsShuffleAnswersToggle: document.getElementById("settingsShuffleAnswersToggle"),
+  settingsLanguageSelect: document.getElementById("settingsLanguageSelect"),
+  langBtn: document.getElementById("langBtn"),
 };
 
 let settings = loadSettings();
@@ -114,6 +128,10 @@ let questions = [];
 let currentIndex = 0;
 let sessionResults = [];
 let autoAdvanceTimer = null;
+let currentScreen = null;
+let answerButtons = []; // [{ btn, answer }] for the question on screen
+let lastResult = null; // result of the question on screen, null while unanswered
+let englishLoaded = null; // promise, set once questions.en.json is requested
 
 function loadProgress() {
   try {
@@ -135,9 +153,10 @@ function loadSettings() {
       autoAdvance: stored.autoAdvance !== false,
       shuffleQuestions: stored.shuffleQuestions === true,
       shuffleAnswers: stored.shuffleAnswers !== false,
+      lang: stored.lang === "en" ? "en" : "he",
     };
   } catch {
-    return { theme: "dark", autoAdvance: true, shuffleQuestions: false, shuffleAnswers: true };
+    return { theme: "dark", autoAdvance: true, shuffleQuestions: false, shuffleAnswers: true, lang: "he" };
   }
 }
 
@@ -157,6 +176,7 @@ function openSettings() {
   els.settingsShuffleQuestionsToggle.checked = settings.shuffleQuestions;
   els.settingsShuffleAnswersToggle.checked = settings.shuffleAnswers;
   els.settingsLicenseSelect.value = selectedLicense || "";
+  els.settingsLanguageSelect.value = settings.lang;
   els.settingsOverlay.hidden = false;
 }
 
@@ -168,14 +188,14 @@ function renderSettingsLicenseSelect() {
   els.settingsLicenseSelect.innerHTML = "";
   const placeholder = document.createElement("option");
   placeholder.value = "";
-  placeholder.textContent = "— בחר —";
+  placeholder.textContent = t("choosePlaceholder");
   els.settingsLicenseSelect.appendChild(placeholder);
 
   Object.entries(LICENSE_INFO).forEach(([license, info]) => {
     const count = countQuestionsForExams(info.exams);
     const option = document.createElement("option");
     option.value = license;
-    option.textContent = info.label;
+    option.textContent = licenseLabel(license);
     option.disabled = count === 0;
     els.settingsLicenseSelect.appendChild(option);
   });
@@ -209,7 +229,7 @@ function shuffle(array) {
 
 function updateScore() {
   const correctCount = sessionResults.filter((r) => r === "correct").length;
-  els.score.textContent = `${correctCount} / ${sessionResults.length} נכונות`;
+  els.score.textContent = t("score", correctCount, sessionResults.length);
 }
 
 function updateProgressBar() {
@@ -354,24 +374,32 @@ const SOUNDS = [
   { image: 126, context: CLEAR, verified: false, meaning: "אות מורס A: צוללן במים, התרחק ממני והאט." },
 ];
 
+function imageLabel(T, item) {
+  return item.verified ? T.image(item.image) : `${T.image(item.image)} · ${T.notVerified}`;
+}
+
 const PRACTICES = {
   [FLAG_PRACTICE]: {
     items: FLAGS,
     idPrefix: "flag",
-    question: (item) => `מה פירוש דגל הקוד שבתמונה ${item.image}?`,
-    label: (item) => `דגל ${item.letter}`,
+    meaningEn: (item) => FLAG_MEANING_EN[item.image],
+    question: (T, item) => T.flagQuestion(item.image),
+    label: (T, item) => T.flag(item.letter),
   },
   [LIGHTS_PRACTICE]: {
     items: LIGHTS,
     idPrefix: "light",
-    question: (item) => `מהו כלי השייט / מה מסמנים האורות שבתמונה ${item.image}?`,
-    label: (item) => (item.verified ? `תמונה ${item.image}` : `תמונה ${item.image} · לא מאומת במאגר`),
+    meaningEn: (item) => LIGHT_MEANING_EN[item.image],
+    question: (T, item) => T.lightQuestion(item.image),
+    label: imageLabel,
   },
   [SOUNDS_PRACTICE]: {
     items: SOUNDS,
     idPrefix: "sound",
-    question: (item) => `${item.context}: מה פירוש האות הקולי שבתמונה ${item.image}?`,
-    label: (item) => (item.verified ? `תמונה ${item.image}` : `תמונה ${item.image} · לא מאומת במאגר`),
+    meaningEn: (item) => SOUND_MEANING_EN[item.key || item.image],
+    question: (T, item) =>
+      T.soundQuestion(T === UI_TEXT.en ? SOUND_CONTEXT_EN[item.context] : item.context, item.image),
+    label: imageLabel,
   },
 };
 
@@ -386,22 +414,25 @@ function buildPracticeQuestions(category) {
       if (
         other.image !== item.image &&
         other.meaning !== item.meaning &&
-        !wrongTexts.includes(other.meaning)
+        !wrongTexts.some((w) => w.meaning === other.meaning)
       ) {
-        wrongTexts.push(other.meaning);
+        wrongTexts.push(other);
       }
     }
-    const answers = wrongTexts.map((text) => ({ text, correct: false, disqualifying: false }));
-    answers.splice(Math.floor(Math.random() * 4), 0, {
-      text: item.meaning,
-      correct: true,
+    const toAnswer = (it, correct) => ({
+      text: it.meaning,
+      textEn: practice.meaningEn(it),
+      correct,
       disqualifying: false,
     });
+    const answers = wrongTexts.map((it) => toAnswer(it, false));
+    answers.splice(Math.floor(Math.random() * 4), 0, toAnswer(item, true));
     return {
       id: `${practice.idPrefix}-${item.key || item.image}`,
       number: item.image,
-      label: practice.label(item),
-      question: practice.question(item),
+      label: (T) => practice.label(T, item),
+      question: practice.question(UI_TEXT.he, item),
+      questionEn: practice.question(UI_TEXT.en, item),
       category,
       examTypes: [],
       answers,
@@ -466,7 +497,7 @@ function renderSituationDiagram(letters) {
   });
 
   return `
-    <svg viewBox="-160 -160 320 320" role="img" aria-label="מצבי שייט: ${letters.join(", ")}">
+    <svg viewBox="-160 -160 320 320" role="img" aria-label="${t("situations")}: ${letters.join(", ")}">
       <circle cx="0" cy="0" r="${R_VESSEL}" class="sd-ring" />
       <text x="0" y="-150" class="sd-north">N ↑</text>
       ${parts.join("")}
@@ -477,12 +508,7 @@ function renderSituationDiagram(letters) {
 function renderQuestion() {
   clearTimeout(autoAdvanceTimer);
   const q = questions[currentIndex];
-  els.questionCategory.textContent = q.category || "";
-  els.questionNumber.textContent = `שאלה ${currentIndex + 1} מתוך ${questions.length}`;
-  els.questionBankNumber.textContent = q.label || `מס' ${q.number} במאגר`;
-  els.questionText.textContent = q.question;
-
-  renderSigns(els.questionSigns, q.question);
+  renderQuestionTexts(q);
 
   const vesselLetters = extractVesselLetters(q);
   if (vesselLetters.length) {
@@ -498,27 +524,49 @@ function renderQuestion() {
   els.nextBtn.hidden = true;
   els.skipBtn.hidden = false;
   els.answers.innerHTML = "";
+  lastResult = null;
 
   const shuffledAnswers = settings.shuffleAnswers ? shuffle(q.answers) : q.answers.slice();
 
-  shuffledAnswers.forEach((answer) => {
+  answerButtons = shuffledAnswers.map((answer) => {
     const btn = document.createElement("button");
     btn.className = "answer-btn";
+    btn.addEventListener("click", () => handleAnswer(q, answer, btn, shuffledAnswers));
+    els.answers.appendChild(btn);
+    return { btn, answer };
+  });
+  renderAnswerTexts();
+
+  updateProgressBar();
+}
+
+function renderQuestionTexts(q) {
+  els.questionCategory.textContent = categoryName(q.category || "");
+  els.questionNumber.textContent = t("questionOf", currentIndex + 1, questions.length);
+  els.questionBankNumber.textContent = q.label ? q.label(UI_TEXT[settings.lang]) : t("bankNumber", q.number);
+  els.questionText.textContent = questionText(q);
+  renderSigns(els.questionSigns, q.question);
+}
+
+function renderAnswerTexts() {
+  answerButtons.forEach(({ btn, answer }) => {
+    btn.textContent = "";
+    btn.removeAttribute("title");
     // Answers that reference pictures show only the pictures and their numbers.
     const signs = document.createElement("div");
     signs.className = "answer-signs";
     renderSigns(signs, answer.text, true);
     if (signs.hidden) {
-      btn.textContent = answer.text;
+      btn.textContent = answerText(answer);
     } else {
-      btn.title = answer.text;
+      btn.title = answerText(answer);
       btn.appendChild(signs);
     }
-    btn.addEventListener("click", () => handleAnswer(q, answer, btn, shuffledAnswers));
-    els.answers.appendChild(btn);
   });
+}
 
-  updateProgressBar();
+function renderFeedbackText() {
+  if (lastResult) els.feedback.textContent = t(lastResult);
 }
 
 function handleAnswer(question, chosenAnswer, chosenBtn, allAnswers) {
@@ -547,13 +595,8 @@ function handleAnswer(question, chosenAnswer, chosenBtn, allAnswers) {
 
   els.feedback.hidden = false;
   els.feedback.classList.add(result);
-  if (result === "correct") {
-    els.feedback.textContent = "✓ תשובה נכונה!";
-  } else if (result === "disqualifying") {
-    els.feedback.textContent = "✗ תשובה פוסלת! בחירה זו נכשלת את השאלה גם אם קיימת תשובה טובה יותר.";
-  } else {
-    els.feedback.textContent = "✗ תשובה שגויה.";
-  }
+  lastResult = result;
+  renderFeedbackText();
 
   recordAnswer(question.id, result);
   sessionResults.push(result);
@@ -567,10 +610,11 @@ function handleAnswer(question, chosenAnswer, chosenBtn, allAnswers) {
 }
 
 function showDone() {
+  currentScreen = "done";
   els.quizCard.hidden = true;
   els.doneCard.hidden = false;
   const correctCount = sessionResults.filter((r) => r === "correct").length;
-  els.doneSummary.textContent = `ענית נכון על ${correctCount} מתוך ${sessionResults.length} שאלות.`;
+  els.doneSummary.textContent = t("summary", correctCount, sessionResults.length);
   els.progressFill.style.width = "100%";
 }
 
@@ -591,6 +635,7 @@ function showLicensePicker() {
   selectedExam = null;
   selectedCategory = null;
   hideAllScreens();
+  currentScreen = "license";
   els.licenseCard.hidden = false;
   renderLicenseList();
 }
@@ -601,7 +646,7 @@ function renderLicenseList() {
     const count = countQuestionsForExams(info.exams);
     const btn = document.createElement("button");
     btn.className = "topic-btn";
-    btn.innerHTML = `<span>${info.label}</span><span class="topic-count">${count}</span>`;
+    btn.innerHTML = `<span>${licenseLabel(license)}</span><span class="topic-count">${count}</span>`;
     if (count === 0) {
       btn.disabled = true;
     } else {
@@ -614,7 +659,7 @@ function renderLicenseList() {
   Object.entries(PRACTICES).forEach(([category, practice]) => {
     const btn = document.createElement("button");
     btn.className = "topic-btn";
-    btn.innerHTML = `<span>${category}</span><span class="topic-count">${practice.items.length}</span>`;
+    btn.innerHTML = `<span>${categoryName(category)}</span><span class="topic-count">${practice.items.length}</span>`;
     btn.addEventListener("click", () => startSession(category));
     els.practiceList.appendChild(btn);
   });
@@ -638,8 +683,9 @@ function chooseLicense(license) {
 
   if (info.exams.length === 0) {
     hideAllScreens();
+    currentScreen = "empty";
     els.emptyLicenseCard.hidden = false;
-    els.emptyLicenseText.textContent = `עבור ${info.label} אין עדיין שאלות מתויגות במאגר הנוכחי.`;
+    els.emptyLicenseText.textContent = t("noTagged", licenseLabel(license));
     return;
   }
 
@@ -652,8 +698,9 @@ function chooseLicense(license) {
 
 function showExamPicker() {
   hideAllScreens();
+  currentScreen = "exam";
   els.examCard.hidden = false;
-  els.currentLicenseLabel.textContent = LICENSE_INFO[selectedLicense].label;
+  els.currentLicenseLabel.textContent = licenseLabel(selectedLicense);
   renderExamList();
 }
 
@@ -674,7 +721,7 @@ function renderExamList() {
   exams.forEach(([examType, count]) => {
     const btn = document.createElement("button");
     btn.className = "topic-btn";
-    btn.innerHTML = `<span>${examType}</span><span class="topic-count">${count}</span>`;
+    btn.innerHTML = `<span>${examName(examType)}</span><span class="topic-count">${count}</span>`;
     btn.addEventListener("click", () => showTopicPicker(examType));
     els.examList.appendChild(btn);
   });
@@ -685,16 +732,20 @@ function showTopicPicker(examType) {
   examQuestions = licenseQuestions.filter((q) => q.examTypes.includes(examType));
 
   hideAllScreens();
+  currentScreen = "topic";
   els.topicCard.hidden = false;
-
-  const singleExamLicense = LICENSE_INFO[selectedLicense].exams.length <= 1;
-  els.changeExamBtn.textContent = singleExamLicense ? "החלף רישיון" : "החלף בחינה";
-  els.currentExamLabel.textContent = examType;
+  renderTopicHeader();
   renderTopicList();
 }
 
+function renderTopicHeader() {
+  const singleExamLicense = LICENSE_INFO[selectedLicense].exams.length <= 1;
+  els.changeExamBtn.textContent = singleExamLicense ? t("changeLicense") : t("changeExam");
+  els.currentExamLabel.textContent = examName(selectedExam);
+}
+
 function renderTopicList() {
-  els.topicTotalCount.textContent = `(סה״כ ${examQuestions.length} שאלות)`;
+  els.topicTotalCount.textContent = t("totalQuestions", examQuestions.length);
 
   const counts = new Map();
   examQuestions.forEach((q) => {
@@ -707,7 +758,7 @@ function renderTopicList() {
   topics.forEach(([category, count]) => {
     const btn = document.createElement("button");
     btn.className = "topic-btn";
-    btn.innerHTML = `<span>${category}</span><span class="topic-count">${count}</span>`;
+    btn.innerHTML = `<span>${categoryName(category)}</span><span class="topic-count">${count}</span>`;
     btn.addEventListener("click", () => startSession(category));
     els.topicList.appendChild(btn);
   });
@@ -726,6 +777,7 @@ function startSession(category) {
   sessionResults = [];
 
   hideAllScreens();
+  currentScreen = "quiz";
   els.progressBar.hidden = false;
   els.quizCard.hidden = false;
   els.score.hidden = false;
@@ -773,7 +825,7 @@ els.restartBtn.addEventListener("click", () => {
 });
 
 els.resetProgressBtn.addEventListener("click", () => {
-  if (confirm("לאפס את כל ההתקדמות השמורה?")) {
+  if (confirm(t("confirmReset"))) {
     localStorage.removeItem(STORAGE_KEY);
     showLicensePicker();
   }
@@ -812,14 +864,95 @@ els.settingsLicenseSelect.addEventListener("change", () => {
   }
 });
 
+// Static texts in index.html carry data-i18n="<key>" (or data-i18n-title / data-i18n-aria).
+function applyStaticTexts() {
+  document.documentElement.lang = settings.lang;
+  document.documentElement.dir = isEn() ? "ltr" : "rtl";
+  document.title = t("title");
+  document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
+  document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+    el.title = t(el.dataset.i18nTitle);
+    el.setAttribute("aria-label", t(el.dataset.i18nTitle));
+  });
+  els.langBtn.textContent = isEn() ? "עב" : "EN";
+}
+
+// English bank text is fetched only when needed, then attached to each question.
+function loadEnglish() {
+  if (!englishLoaded) {
+    englishLoaded = fetch("data/questions.en.json?v=10")
+      .then((res) => res.json())
+      .then((en) => {
+        allQuestions.forEach((q) => {
+          const tr = en[q.id];
+          if (!tr) return;
+          q.questionEn = tr.question;
+          q.answers.forEach((a, i) => (a.textEn = tr.answers[i]));
+        });
+      })
+      .catch((err) => {
+        englishLoaded = null;
+        console.error(err);
+      });
+  }
+  return englishLoaded;
+}
+
+function rerenderScreen() {
+  applyStaticTexts();
+  renderSettingsLicenseSelect();
+  els.settingsLicenseSelect.value = selectedLicense || "";
+  switch (currentScreen) {
+    case "license":
+      renderLicenseList();
+      break;
+    case "empty":
+      els.emptyLicenseText.textContent = t("noTagged", licenseLabel(selectedLicense));
+      break;
+    case "exam":
+      els.currentLicenseLabel.textContent = licenseLabel(selectedLicense);
+      renderExamList();
+      break;
+    case "topic":
+      renderTopicHeader();
+      renderTopicList();
+      break;
+    case "quiz":
+      updateScore();
+      renderQuestionTexts(questions[currentIndex]);
+      renderAnswerTexts();
+      renderFeedbackText();
+      break;
+    case "done":
+      updateScore();
+      els.doneSummary.textContent = t(
+        "summary",
+        sessionResults.filter((r) => r === "correct").length,
+        sessionResults.length
+      );
+      break;
+  }
+}
+
+async function setLanguage(lang) {
+  saveSettings({ lang });
+  if (lang === "en") await loadEnglish();
+  rerenderScreen();
+}
+
+els.langBtn.addEventListener("click", () => setLanguage(isEn() ? "he" : "en"));
+els.settingsLanguageSelect.addEventListener("change", () => setLanguage(els.settingsLanguageSelect.value));
+
+applyStaticTexts();
 fetch("data/questions.json")
   .then((res) => res.json())
-  .then((data) => {
+  .then(async (data) => {
     allQuestions = data;
+    if (isEn()) await loadEnglish();
     renderSettingsLicenseSelect();
     showLicensePicker();
   })
   .catch((err) => {
-    els.questionText.textContent = "שגיאה בטעינת השאלות. יש להריץ שרת מקומי (לדוגמה: python3 -m http.server).";
+    els.questionText.textContent = t("loadError");
     console.error(err);
   });

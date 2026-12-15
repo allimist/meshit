@@ -326,7 +326,7 @@ body {
 }
 
 .answer-btn {
-  text-align: right;
+  text-align: start;
   background: var(--input-bg);
   border: 1px solid var(--border);
   color: var(--text);
@@ -363,7 +363,7 @@ body {
 
 .answer-flag {
   display: inline-block;
-  margin-left: 8px;
+  margin-inline-end: 8px;
   font-size: 0.75rem;
   font-weight: 700;
   padding: 2px 8px;
@@ -420,7 +420,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  text-align: right;
+  text-align: start;
   background: var(--input-bg);
   border: 1px solid var(--border);
   color: var(--text);
@@ -504,4 +504,19 @@ body {
 
 .ref-link:hover {
   text-decoration: underline;
+}
+
+.lang-btn {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* LTR (English): the switch knob starts on the left and slides right. */
+:root[dir="ltr"] .switch::before {
+  right: auto;
+  left: 2px;
+}
+
+:root[dir="ltr"] .switch:checked::before {
+  transform: translateX(18px);
 }

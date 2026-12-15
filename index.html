@@ -5,47 +5,56 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>תרגול בחינת ימאות</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
 </head>
 <body>
   <div class="app">
     <header class="app-header">
-      <h1>תרגול בחינת ימאות</h1>
+      <h1 data-i18n="title">תרגול בחינת ימאות</h1>
       <div class="header-actions">
         <div class="score" id="score" hidden>0 / 0 נכונות</div>
-        <button id="settingsBtn" class="btn-icon" aria-label="הגדרות" title="הגדרות">⚙</button>
+        <button id="langBtn" class="btn-icon lang-btn" data-i18n-title="language" title="שפה / Language">EN</button>
+        <button id="settingsBtn" class="btn-icon" data-i18n-title="settings" aria-label="הגדרות" title="הגדרות">⚙</button>
       </div>
     </header>
 
     <div class="modal-overlay" id="settingsOverlay" hidden>
       <div class="modal">
         <div class="modal-header">
-          <h2>הגדרות</h2>
-          <button id="closeSettingsBtn" class="btn-icon" aria-label="סגור">✕</button>
+          <h2 data-i18n="settings">הגדרות</h2>
+          <button id="closeSettingsBtn" class="btn-icon" data-i18n-title="close" aria-label="סגור">✕</button>
         </div>
 
         <div class="setting-row">
-          <label for="settingsLicenseSelect">סוג רישיון</label>
+          <label for="settingsLanguageSelect" data-i18n="language">שפה / Language</label>
+          <select id="settingsLanguageSelect">
+            <option value="he">עברית</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+
+        <div class="setting-row">
+          <label for="settingsLicenseSelect" data-i18n="licenseType">סוג רישיון</label>
           <select id="settingsLicenseSelect"></select>
         </div>
 
         <div class="setting-row">
-          <label for="settingsThemeToggle">ערכת נושא בהירה</label>
+          <label for="settingsThemeToggle" data-i18n="lightTheme">ערכת נושא בהירה</label>
           <input type="checkbox" id="settingsThemeToggle" class="switch" />
         </div>
 
         <div class="setting-row">
-          <label for="settingsAutoAdvanceToggle">מעבר אוטומטי לשאלה הבאה בתשובה נכונה</label>
+          <label for="settingsAutoAdvanceToggle" data-i18n="autoAdvance">מעבר אוטומטי לשאלה הבאה בתשובה נכונה</label>
           <input type="checkbox" id="settingsAutoAdvanceToggle" class="switch" />
         </div>
 
         <div class="setting-row">
-          <label for="settingsShuffleQuestionsToggle">סדר שאלות אקראי</label>
+          <label for="settingsShuffleQuestionsToggle" data-i18n="shuffleQuestions">סדר שאלות אקראי</label>
           <input type="checkbox" id="settingsShuffleQuestionsToggle" class="switch" />
         </div>
 
         <div class="setting-row">
-          <label for="settingsShuffleAnswersToggle">סדר תשובות אקראי</label>
+          <label for="settingsShuffleAnswersToggle" data-i18n="shuffleAnswers">סדר תשובות אקראי</label>
           <input type="checkbox" id="settingsShuffleAnswersToggle" class="switch" />
         </div>
       </div>
@@ -53,26 +62,26 @@
 
     <main>
       <section class="card" id="licenseCard">
-        <h2>בחר סוג רישיון (משיט)</h2>
+        <h2 data-i18n="chooseLicense">בחר סוג רישיון (משיט)</h2>
         <div id="licenseList" class="topic-list"></div>
-        <h2 class="practice-title">תרגול נוסף (לא קשור לבחינות)</h2>
+        <h2 class="practice-title" data-i18n="extraPractice">תרגול נוסף (לא קשור לבחינות)</h2>
         <div id="practiceList" class="topic-list"></div>
       </section>
 
       <section class="card" id="emptyLicenseCard" hidden>
         <div class="meta">
-          <button id="emptyLicenseBackBtn" class="btn btn-link">חזרה לרשימת הרישיונות</button>
+          <button id="emptyLicenseBackBtn" class="btn btn-link" data-i18n="backToLicenses">חזרה לרשימת הרישיונות</button>
         </div>
-        <h2>אין עדיין שאלות מתויגות</h2>
+        <h2 data-i18n="noQuestionsYet">אין עדיין שאלות מתויגות</h2>
         <p id="emptyLicenseText" class="empty-text"></p>
       </section>
 
       <section class="card" id="examCard" hidden>
         <div class="meta">
-          <button id="changeLicenseFromExamBtn" class="btn btn-link">החלף רישיון</button>
+          <button id="changeLicenseFromExamBtn" class="btn btn-link" data-i18n="changeLicense">החלף רישיון</button>
           <span id="currentLicenseLabel" class="question-number"></span>
         </div>
-        <h2>בחר בחינה</h2>
+        <h2 data-i18n="chooseExam">בחר בחינה</h2>
         <div id="examList" class="topic-list"></div>
       </section>
 
@@ -81,7 +90,7 @@
           <button id="changeExamBtn" class="btn btn-link">החלף בחינה</button>
           <span id="currentExamLabel" class="question-number"></span>
         </div>
-        <h2>בחר נושא לתרגול <span id="topicTotalCount" class="topic-count"></span></h2>
+        <h2><span data-i18n="chooseTopic">בחר נושא לתרגול</span> <span id="topicTotalCount" class="topic-count"></span></h2>
         <div id="topicList" class="topic-list"></div>
       </section>
 
@@ -103,30 +112,31 @@
         <div id="answers" class="answers"></div>
         <div id="feedback" class="feedback" hidden></div>
         <div class="controls">
-          <button id="changeTopicBtn" class="btn btn-link">החלף נושא</button>
-          <a id="flagsRefLink" class="ref-link" hidden target="_blank" rel="noopener"
+          <button id="changeTopicBtn" class="btn btn-link" data-i18n="changeTopic">החלף נושא</button>
+          <a id="flagsRefLink" class="ref-link" hidden target="_blank" rel="noopener" data-i18n="flagsRef"
             href="https://he.wikipedia.org/wiki/%D7%93%D7%92%D7%9C%D7%99_%D7%94%D7%A7%D7%95%D7%93_%D7%94%D7%91%D7%99%D7%9F-%D7%9C%D7%90%D7%95%D7%9E%D7%99">טבלת דגלים לאימות ↗</a>
           <div class="controls-right">
-            <button id="skipBtn" class="btn btn-secondary">דלג</button>
-            <button id="nextBtn" class="btn btn-primary" hidden>הבא</button>
+            <button id="skipBtn" class="btn btn-secondary" data-i18n="skip">דלג</button>
+            <button id="nextBtn" class="btn btn-primary" data-i18n="next" hidden>הבא</button>
           </div>
         </div>
       </section>
 
       <section id="doneCard" class="card" hidden>
-        <h2>סיימת!</h2>
+        <h2 data-i18n="done">סיימת!</h2>
         <p id="doneSummary"></p>
-        <button id="restartBtn" class="btn btn-primary">נסה שוב</button>
-        <button id="doneChangeTopicBtn" class="btn btn-link">בחר נושא אחר</button>
-        <button id="doneChangeLicenseBtn" class="btn btn-link">בחר רישיון אחר</button>
+        <button id="restartBtn" class="btn btn-primary" data-i18n="tryAgain">נסה שוב</button>
+        <button id="doneChangeTopicBtn" class="btn btn-link" data-i18n="otherTopic">בחר נושא אחר</button>
+        <button id="doneChangeLicenseBtn" class="btn btn-link" data-i18n="otherLicense">בחר רישיון אחר</button>
       </section>
     </main>
 
     <footer class="app-footer">
-      <button id="resetProgressBtn" class="btn btn-link">איפוס התקדמות שמורה</button>
+      <button id="resetProgressBtn" class="btn btn-link" data-i18n="resetProgress">איפוס התקדמות שמורה</button>
     </footer>
   </div>
 
-  <script src="app.js?v=9"></script>
+  <script src="i18n.js?v=10"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>
